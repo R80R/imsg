@@ -51,6 +51,14 @@ func messagePayload(
   if let replyToGUID = message.replyToGUID, !replyToGUID.isEmpty {
     payload["reply_to_guid"] = replyToGUID
   }
+  if let threadOriginatorGUID = message.threadOriginatorGUID, !threadOriginatorGUID.isEmpty {
+    payload["thread_originator_guid"] = threadOriginatorGUID
+  }
+  if let replyContext = message.replyContext {
+    payload["reply_to_id"] = replyContext.id
+    payload["reply_to_text"] = replyContext.text
+    payload["reply_to_sender"] = replyContext.sender
+  }
   return payload
 }
 

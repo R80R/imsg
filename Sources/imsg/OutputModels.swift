@@ -30,6 +30,10 @@ struct MessagePayload: Codable {
   let chatID: Int64
   let guid: String
   let replyToGUID: String?
+  let threadOriginatorGUID: String?
+  let replyToID: Int64?
+  let replyToText: String?
+  let replyToSender: String?
   let sender: String
   let isFromMe: Bool
   let text: String
@@ -42,6 +46,10 @@ struct MessagePayload: Codable {
     self.chatID = message.chatID
     self.guid = message.guid
     self.replyToGUID = message.replyToGUID
+    self.threadOriginatorGUID = message.threadOriginatorGUID
+    self.replyToID = message.replyContext?.id
+    self.replyToText = message.replyContext?.text
+    self.replyToSender = message.replyContext?.sender
     self.sender = message.sender
     self.isFromMe = message.isFromMe
     self.text = message.text
@@ -55,6 +63,10 @@ struct MessagePayload: Codable {
     case chatID = "chat_id"
     case guid
     case replyToGUID = "reply_to_guid"
+    case threadOriginatorGUID = "thread_originator_guid"
+    case replyToID = "reply_to_id"
+    case replyToText = "reply_to_text"
+    case replyToSender = "reply_to_sender"
     case sender
     case isFromMe = "is_from_me"
     case text

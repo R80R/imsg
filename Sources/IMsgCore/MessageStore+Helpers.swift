@@ -134,4 +134,33 @@ extension MessageStore {
     }
     return normalized
   }
+
+  /// Resolve a `thread_originator_guid` to its originator message's ROWID, text, and sender handle.
+  /// Must be called inside `withConnection` — accepts the db connection directly.
+  func resolveThreadOriginator(guid: String, db: Connection) throws -> ReplyContext? {
+    guard !guid.isEmpty else { return nil }
+    let bodyColumn = hasAttributedBody ? "m.attributedBody" : "NULL"
+    let sql = """
+      SELECT m.ROWID, IFNULL(m.text, '') AS text, IFNULL(h.id, '') AS sender,
+             m.is_from_me, \(bodyColumn) AS body
+      FROM message m
+      LEFT JOIN handle h ON m.handle_id = h.ROWID
+      WHERE m.guid = ?
+      LIMIT 1
+      """
+    for row in try db.prepare(sql, [guid]) {
+      let rowID = int64Value(row[0]) ?? 0
+      var text = stringValue(row[1])
+      let sender = stringValue(row[2])
+      let isFromMe = boolValue(row[3])
+      let body = dataValue(row[4])
+      if text.isEmpty {
+        text = TypedStreamParser.parseAttributedBody(body)
+      }
+      // If sender is empty and message is from me, use "me" as indicator
+      let resolvedSender = sender.isEmpty ? (isFromMe ? "me" : "") : sender
+      return ReplyContext(id: rowID, text: text, sender: resolvedSender)
+    }
+    return nil
+  }
 }

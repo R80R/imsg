@@ -216,11 +216,29 @@ public struct ChatInfo: Sendable, Equatable {
   }
 }
 
+/// Resolved context for the message being replied to (inline reply).
+public struct ReplyContext: Sendable, Equatable {
+  /// ROWID of the originator message
+  public let id: Int64
+  /// Text content of the originator message
+  public let text: String
+  /// Sender handle (phone/email) of the originator message
+  public let sender: String
+
+  public init(id: Int64, text: String, sender: String) {
+    self.id = id
+    self.text = text
+    self.sender = sender
+  }
+}
+
 public struct Message: Sendable, Equatable {
   public let rowID: Int64
   public let chatID: Int64
   public let guid: String
   public let replyToGUID: String?
+  public let threadOriginatorGUID: String?
+  public let replyContext: ReplyContext?
   public let sender: String
   public let text: String
   public let date: Date
@@ -240,12 +258,16 @@ public struct Message: Sendable, Equatable {
     handleID: Int64?,
     attachmentsCount: Int,
     guid: String = "",
-    replyToGUID: String? = nil
+    replyToGUID: String? = nil,
+    threadOriginatorGUID: String? = nil,
+    replyContext: ReplyContext? = nil
   ) {
     self.rowID = rowID
     self.chatID = chatID
     self.guid = guid
     self.replyToGUID = replyToGUID
+    self.threadOriginatorGUID = threadOriginatorGUID
+    self.replyContext = replyContext
     self.sender = sender
     self.text = text
     self.date = date
