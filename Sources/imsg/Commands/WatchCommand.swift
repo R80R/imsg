@@ -94,6 +94,12 @@ enum WatchCommand {
       }
       let direction = message.isFromMe ? "sent" : "recv"
       let timestamp = CLIISO8601.format(message.date)
+      if let tapback = message.tapback {
+        let action = tapback.isRemoval ? "removed \(tapback.reactionType.emoji) from" : "\(tapback.reactionType.emoji) reacted to"
+        let preview = String(tapback.targetMessageText.prefix(50))
+        Swift.print("\(timestamp) [\(direction)] \(message.sender) \(action): \(preview)")
+        continue
+      }
       Swift.print("\(timestamp) [\(direction)] \(message.sender): \(message.text)")
       if message.attachmentsCount > 0 {
         if showAttachments {

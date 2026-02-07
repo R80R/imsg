@@ -128,7 +128,8 @@ private final class WatchState: @unchecked Sendable {
       let messages = try store.messagesAfter(
         afterRowID: cursor,
         chatID: chatID,
-        limit: configuration.batchLimit
+        limit: configuration.batchLimit,
+        includeTapbacks: true
       )
       for message in messages {
         continuation.yield(message)

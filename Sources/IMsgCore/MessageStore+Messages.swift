@@ -6,7 +6,7 @@ extension MessageStore {
     return try messages(chatID: chatID, limit: limit, filter: nil)
   }
 
-  public func messages(chatID: Int64, limit: Int, filter: MessageFilter?) throws -> [Message] {
+  public func messages(chatID: Int64, limit: Int, filter: MessageFilter?, includeTapbacks: Bool = false) throws -> [Message] {
     let bodyColumn = hasAttributedBody ? "m.attributedBody" : "NULL"
     let guidColumn = hasReactionColumns ? "m.guid" : "NULL"
     let associatedGuidColumn = hasReactionColumns ? "m.associated_message_guid" : "NULL"
@@ -15,7 +15,7 @@ extension MessageStore {
     let audioMessageColumn = hasAudioMessageColumn ? "m.is_audio_message" : "0"
     let threadOriginatorColumn = hasReactionColumns ? "m.thread_originator_guid" : "NULL"
     let reactionFilter =
-      hasReactionColumns
+      (hasReactionColumns && !includeTapbacks)
       ? " AND (m.associated_message_type IS NULL OR m.associated_message_type < 2000 OR m.associated_message_type > 3006)"
       : ""
     var sql = """
@@ -86,6 +86,7 @@ extension MessageStore {
           associatedType: associatedType
         )
         let replyContext = try resolveThreadOriginator(guid: threadOriginatorGUID, db: db)
+        let tapbackInfo = includeTapbacks ? try resolveAssociatedMessage(associatedGuid: associatedGuid, associatedType: associatedType, db: db) : nil
         messages.append(
           Message(
             rowID: rowID,
@@ -100,14 +101,15 @@ extension MessageStore {
             guid: guid,
             replyToGUID: replyToGUID,
             threadOriginatorGUID: threadOriginatorGUID.isEmpty ? nil : threadOriginatorGUID,
-            replyContext: replyContext
+            replyContext: replyContext,
+            tapback: tapbackInfo
           ))
       }
       return messages
     }
   }
 
-  public func messagesAfter(afterRowID: Int64, chatID: Int64?, limit: Int) throws -> [Message] {
+  public func messagesAfter(afterRowID: Int64, chatID: Int64?, limit: Int, includeTapbacks: Bool = false) throws -> [Message] {
     let bodyColumn = hasAttributedBody ? "m.attributedBody" : "NULL"
     let guidColumn = hasReactionColumns ? "m.guid" : "NULL"
     let associatedGuidColumn = hasReactionColumns ? "m.associated_message_guid" : "NULL"
@@ -116,7 +118,7 @@ extension MessageStore {
     let audioMessageColumn = hasAudioMessageColumn ? "m.is_audio_message" : "0"
     let threadOriginatorColumn = hasReactionColumns ? "m.thread_originator_guid" : "NULL"
     let reactionFilter =
-      hasReactionColumns
+      (hasReactionColumns && !includeTapbacks)
       ? " AND (m.associated_message_type IS NULL OR m.associated_message_type < 2000 OR m.associated_message_type > 3006)"
       : ""
     var sql = """
@@ -170,6 +172,7 @@ extension MessageStore {
           associatedType: associatedType
         )
         let replyContext = try resolveThreadOriginator(guid: threadOriginatorGUID, db: db)
+        let tapbackInfo = includeTapbacks ? try resolveAssociatedMessage(associatedGuid: associatedGuid, associatedType: associatedType, db: db) : nil
         messages.append(
           Message(
             rowID: rowID,
@@ -184,7 +187,8 @@ extension MessageStore {
             guid: guid,
             replyToGUID: replyToGUID,
             threadOriginatorGUID: threadOriginatorGUID.isEmpty ? nil : threadOriginatorGUID,
-            replyContext: replyContext
+            replyContext: replyContext,
+            tapback: tapbackInfo
           ))
       }
       return messages

@@ -135,6 +135,56 @@ extension MessageStore {
     return normalized
   }
 
+  /// Resolve an `associated_message_guid` to the target message's ROWID, text, and sender.
+  /// Used for tapback/reaction resolution. Must be called inside `withConnection`.
+  func resolveAssociatedMessage(associatedGuid: String, associatedType: Int?, db: Connection) throws -> TapbackInfo? {
+    guard let associatedType = associatedType, ReactionType.isReaction(associatedType) else { return nil }
+    let normalizedGUID = normalizeAssociatedGUID(associatedGuid)
+    guard !normalizedGUID.isEmpty else { return nil }
+
+    let isRemoval = ReactionType.isReactionRemove(associatedType)
+    let addType = isRemoval ? associatedType - 1000 : associatedType
+
+    // For custom emoji (type 2006), extract emoji from the message text
+    // For now, pass nil — custom emoji extraction would need the tapback message's own text
+    let reactionType: ReactionType?
+    if addType == 2006 {
+      reactionType = .custom("🫥")  // Placeholder for custom emoji
+    } else {
+      reactionType = ReactionType(rawValue: addType)
+    }
+    guard let reaction = reactionType else { return nil }
+
+    let bodyColumn = hasAttributedBody ? "m.attributedBody" : "NULL"
+    let sql = """
+      SELECT m.ROWID, IFNULL(m.text, '') AS text, IFNULL(h.id, '') AS sender,
+             m.is_from_me, \(bodyColumn) AS body
+      FROM message m
+      LEFT JOIN handle h ON m.handle_id = h.ROWID
+      WHERE m.guid = ?
+      LIMIT 1
+      """
+    for row in try db.prepare(sql, [normalizedGUID]) {
+      let rowID = int64Value(row[0]) ?? 0
+      var text = stringValue(row[1])
+      let sender = stringValue(row[2])
+      let isFromMe = boolValue(row[3])
+      let body = dataValue(row[4])
+      if text.isEmpty {
+        text = TypedStreamParser.parseAttributedBody(body)
+      }
+      let resolvedSender = sender.isEmpty ? (isFromMe ? "me" : "") : sender
+      return TapbackInfo(
+        reactionType: reaction,
+        isRemoval: isRemoval,
+        targetMessageID: rowID,
+        targetMessageText: text,
+        targetMessageSender: resolvedSender
+      )
+    }
+    return nil
+  }
+
   /// Resolve a `thread_originator_guid` to its originator message's ROWID, text, and sender handle.
   /// Must be called inside `withConnection` — accepts the db connection directly.
   func resolveThreadOriginator(guid: String, db: Connection) throws -> ReplyContext? {

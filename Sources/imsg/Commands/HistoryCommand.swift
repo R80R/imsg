@@ -21,6 +21,9 @@ enum HistoryCommand {
         flags: [
           .make(
             label: "attachments", names: [.long("attachments")], help: "include attachment metadata"
+          ),
+          .make(
+            label: "tapbacks", names: [.long("tapbacks")], help: "include tapback/reaction events"
           )
         ]
       )
@@ -36,6 +39,7 @@ enum HistoryCommand {
     let dbPath = values.option("db") ?? MessageStore.defaultPath
     let limit = values.optionInt("limit") ?? 50
     let showAttachments = values.flag("attachments")
+    let showTapbacks = values.flag("tapbacks")
     let participants = values.optionValues("participants")
       .flatMap { $0.split(separator: ",").map { String($0) } }
       .filter { !$0.isEmpty }
@@ -46,7 +50,7 @@ enum HistoryCommand {
     )
 
     let store = try MessageStore(path: dbPath)
-    let filtered = try store.messages(chatID: chatID, limit: limit, filter: filter)
+    let filtered = try store.messages(chatID: chatID, limit: limit, filter: filter, includeTapbacks: showTapbacks)
 
     if runtime.jsonOutput {
       for message in filtered {
@@ -65,6 +69,12 @@ enum HistoryCommand {
     for message in filtered {
       let direction = message.isFromMe ? "sent" : "recv"
       let timestamp = CLIISO8601.format(message.date)
+      if let tapback = message.tapback {
+        let action = tapback.isRemoval ? "removed \(tapback.reactionType.emoji) from" : "\(tapback.reactionType.emoji) reacted to"
+        let preview = String(tapback.targetMessageText.prefix(50))
+        Swift.print("\(timestamp) [\(direction)] \(message.sender) \(action): \(preview)")
+        continue
+      }
       Swift.print("\(timestamp) [\(direction)] \(message.sender): \(message.text)")
       if message.attachmentsCount > 0 {
         if showAttachments {

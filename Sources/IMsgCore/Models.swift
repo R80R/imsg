@@ -232,6 +232,34 @@ public struct ReplyContext: Sendable, Equatable {
   }
 }
 
+/// Information about a tapback/reaction event on a message.
+public struct TapbackInfo: Sendable, Equatable {
+  /// The type of reaction
+  public let reactionType: ReactionType
+  /// Whether this is a removal (3000-3006) vs addition (2000-2006)
+  public let isRemoval: Bool
+  /// ROWID of the message being reacted to
+  public let targetMessageID: Int64
+  /// Text content of the message being reacted to
+  public let targetMessageText: String
+  /// Sender handle of the message being reacted to
+  public let targetMessageSender: String
+
+  public init(
+    reactionType: ReactionType,
+    isRemoval: Bool,
+    targetMessageID: Int64,
+    targetMessageText: String,
+    targetMessageSender: String
+  ) {
+    self.reactionType = reactionType
+    self.isRemoval = isRemoval
+    self.targetMessageID = targetMessageID
+    self.targetMessageText = targetMessageText
+    self.targetMessageSender = targetMessageSender
+  }
+}
+
 public struct Message: Sendable, Equatable {
   public let rowID: Int64
   public let chatID: Int64
@@ -239,6 +267,7 @@ public struct Message: Sendable, Equatable {
   public let replyToGUID: String?
   public let threadOriginatorGUID: String?
   public let replyContext: ReplyContext?
+  public let tapback: TapbackInfo?
   public let sender: String
   public let text: String
   public let date: Date
@@ -260,7 +289,8 @@ public struct Message: Sendable, Equatable {
     guid: String = "",
     replyToGUID: String? = nil,
     threadOriginatorGUID: String? = nil,
-    replyContext: ReplyContext? = nil
+    replyContext: ReplyContext? = nil,
+    tapback: TapbackInfo? = nil
   ) {
     self.rowID = rowID
     self.chatID = chatID
@@ -268,6 +298,7 @@ public struct Message: Sendable, Equatable {
     self.replyToGUID = replyToGUID
     self.threadOriginatorGUID = threadOriginatorGUID
     self.replyContext = replyContext
+    self.tapback = tapback
     self.sender = sender
     self.text = text
     self.date = date

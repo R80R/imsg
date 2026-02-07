@@ -40,6 +40,7 @@ struct MessagePayload: Codable {
   let createdAt: String
   let attachments: [AttachmentPayload]
   let reactions: [ReactionPayload]
+  let tapback: TapbackPayload?
 
   init(message: Message, attachments: [AttachmentMeta], reactions: [Reaction] = []) {
     self.id = message.rowID
@@ -56,6 +57,7 @@ struct MessagePayload: Codable {
     self.createdAt = CLIISO8601.format(message.date)
     self.attachments = attachments.map { AttachmentPayload(meta: $0) }
     self.reactions = reactions.map { ReactionPayload(reaction: $0) }
+    self.tapback = message.tapback.map { TapbackPayload(tapback: $0) }
   }
 
   enum CodingKeys: String, CodingKey {
@@ -73,6 +75,34 @@ struct MessagePayload: Codable {
     case createdAt = "created_at"
     case attachments
     case reactions
+    case tapback
+  }
+}
+
+struct TapbackPayload: Codable {
+  let type: String
+  let emoji: String
+  let isRemoval: Bool
+  let targetMessageID: Int64
+  let targetMessageText: String
+  let targetMessageSender: String
+
+  init(tapback: TapbackInfo) {
+    self.type = tapback.reactionType.name
+    self.emoji = tapback.reactionType.emoji
+    self.isRemoval = tapback.isRemoval
+    self.targetMessageID = tapback.targetMessageID
+    self.targetMessageText = tapback.targetMessageText
+    self.targetMessageSender = tapback.targetMessageSender
+  }
+
+  enum CodingKeys: String, CodingKey {
+    case type
+    case emoji
+    case isRemoval = "is_removal"
+    case targetMessageID = "target_message_id"
+    case targetMessageText = "target_message_text"
+    case targetMessageSender = "target_message_sender"
   }
 }
 

@@ -59,6 +59,16 @@ func messagePayload(
     payload["reply_to_text"] = replyContext.text
     payload["reply_to_sender"] = replyContext.sender
   }
+  if let tapback = message.tapback {
+    payload["tapback"] = [
+      "type": tapback.reactionType.name,
+      "emoji": tapback.reactionType.emoji,
+      "is_removal": tapback.isRemoval,
+      "target_message_id": tapback.targetMessageID,
+      "target_message_text": tapback.targetMessageText,
+      "target_message_sender": tapback.targetMessageSender,
+    ] as [String: Any]
+  }
   return payload
 }
 
